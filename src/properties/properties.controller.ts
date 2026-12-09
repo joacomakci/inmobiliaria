@@ -25,33 +25,52 @@ export class PropertiesController {
   constructor(private readonly propertiesService: PropertiesService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Listar propiedades (público)' })
-  findAll(
+  @ApiOperation({ summary: 'Listar propiedades disponibles (público)' })
+  findAvailable(
     @Query('operation') operation?: string,
     @Query('type') type?: string,
     @Query('city') city?: string,
     @Query('minPrice') minPrice?: string,
     @Query('maxPrice') maxPrice?: string,
     @Query('rooms') rooms?: string,
+    @Query('featured') featured?: string,
   ) {
-    return this.propertiesService.findAll({
+    return this.propertiesService.findAvailable({
       operation,
       type,
       city,
       minPrice: minPrice ? Number(minPrice) : undefined,
       maxPrice: maxPrice ? Number(maxPrice) : undefined,
       rooms: rooms ? Number(rooms) : undefined,
+      featured: featured === 'true',
     });
   }
 
+  // Tiene que ir antes de ':id', si no Nest toma "all" como un id
+  @Get('all')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.EDITOR, UserRole.AGENTE)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Listar todas las propiedades, en cualquier estado (panel)',
+  })
+  findAll() {
+    return this.propertiesService.findAll();
+  }
+
   @Get('slug/:slug')
-  @ApiOperation({ summary: 'Obtener una propiedad por slug (público)' })
-  findBySlug(@Param('slug') slug: string) {
-    return this.propertiesService.findBySlug(slug);
+  @ApiOperation({
+    summary: 'Obtener una propiedad disponible por slug (público)',
+  })
+  findAvailableBySlug(@Param('slug') slug: string) {
+    return this.propertiesService.findAvailableBySlug(slug);
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Obtener una propiedad por id (público)' })
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.EDITOR, UserRole.AGENTE)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Obtener una propiedad por id (panel)' })
   findOne(@Param('id') id: string) {
     return this.propertiesService.findOne(id);
   }

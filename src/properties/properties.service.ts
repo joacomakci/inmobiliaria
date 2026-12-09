@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Property } from './entities/property.entity';
+import { Property, PropertyStatus } from './entities/property.entity';
 import { PropertyImage } from './entities/property-image.entity';
 import { CreatePropertyDto } from './dto/create-property.dto';
 import { UpdatePropertyDto } from './dto/update-property.dto';
@@ -50,18 +50,31 @@ export class PropertiesService {
     return this.propertiesRepository.save(property);
   }
 
-  async findAll(filters?: {
+  // Para el panel: todas, en cualquier estado
+  findAll(): Promise<Property[]> {
+    return this.propertiesRepository.find({
+      relations: { agent: true, images: true },
+      order: { createdAt: 'DESC', images: { order: 'ASC' } },
+    });
+  }
+
+  // Para la web pública: solo las disponibles
+  async findAvailable(filters?: {
     operation?: string;
     type?: string;
     city?: string;
     minPrice?: number;
     maxPrice?: number;
     rooms?: number;
+    featured?: boolean;
   }): Promise<Property[]> {
     const query = this.propertiesRepository
       .createQueryBuilder('property')
       .leftJoinAndSelect('property.agent', 'agent')
-      .leftJoinAndSelect('property.images', 'images');
+      .leftJoinAndSelect('property.images', 'images')
+      .where('property.status = :status', {
+        status: PropertyStatus.DISPONIBLE,
+      });
 
     if (filters?.operation) {
       query.andWhere('property.operation = :operation', {
@@ -96,6 +109,10 @@ export class PropertiesService {
       query.andWhere('property.rooms >= :rooms', { rooms: filters.rooms });
     }
 
+    if (filters?.featured) {
+      query.andWhere('property.featured = true');
+    }
+
     query
       .orderBy('property.createdAt', 'DESC')
       .addOrderBy('images.order', 'ASC');
@@ -115,9 +132,9 @@ export class PropertiesService {
     return property;
   }
 
-  async findBySlug(slug: string): Promise<Property> {
+  async findAvailableBySlug(slug: string): Promise<Property> {
     const property = await this.propertiesRepository.findOne({
-      where: { slug },
+      where: { slug, status: PropertyStatus.DISPONIBLE },
       relations: { agent: true, images: true },
       order: { images: { order: 'ASC' } },
     });
