@@ -52,6 +52,11 @@ export class AgentsService {
     return agent;
   }
 
+  // Agente vinculado a un usuario; null si ese usuario no tiene agente
+  findByUserId(userId: string): Promise<Agent | null> {
+    return this.agentsRepository.findOne({ where: { user: { id: userId } } });
+  }
+
   async update(id: string, dto: UpdateAgentDto): Promise<Agent> {
     const agent = await this.findOne(id);
 
